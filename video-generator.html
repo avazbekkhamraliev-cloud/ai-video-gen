@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Generator</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background:#0d0d1a; color:#e8e0ff; min-height:100vh; }
+.hdr { background:linear-gradient(135deg,#1a0533,#0d1a3a); padding:24px 20px 20px; text-align:center; border-bottom:1px solid rgba(168,85,247,0.3); }
+.hdr h1 { font-size:22px; font-weight:800; color:#fff; }
+.hdr p { font-size:13px; color:rgba(255,255,255,0.6); margin-top:4px; }
+.box { max-width:500px; margin:0 auto; padding:20px 16px; }
+label { display:block; font-size:13px; font-weight:600; color:#a78bfa; margin-bottom:8px; }
+textarea, select {
+  width:100%; background:rgba(255,255,255,0.07);
+  border:1.5px solid rgba(168,85,247,0.3); border-radius:12px;
+  padding:12px 14px; color:#e8e0ff; font-size:14px;
+  font-family:inherit; outline:none; resize:none;
+}
+.fld { margin-bottom:16px; }
+.row { display:flex; gap:12px; margin-bottom:16px; }
+.row .fld { flex:1; margin-bottom:0; }
+.btn {
+  width:100%; padding:16px; border-radius:14px; font-size:16px;
+  font-weight:800; border:none; cursor:pointer;
+  background:linear-gradient(90deg,#7c3aed,#a855f7,#06b6d4);
+  color:#fff; box-shadow:0 4px 24px rgba(168,85,247,0.4);
+  margin-bottom:20px;
+}
+.btn:disabled { opacity:0.4; cursor:not-allowed; }
+.err { background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); border-radius:10px; padding:12px 14px; font-size:14px; color:#fca5a5; margin-bottom:16px; display:none; }
+.pstep { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:13px; color:#6b7280; margin-bottom:10px; transition:all 0.3s; }
+.pstep.act { background:rgba(168,85,247,0.15); border-color:rgba(168,85,247,0.4); color:#e8e0ff; }
+.pstep.done { background:rgba(34,197,94,0.1); border-color:rgba(34,197,94,0.3); color:#86efac; }
+.spin { width:16px; height:16px; border:2px solid rgba(168,85,247,0.3); border-top-color:#a855f7; border-radius:50%; animation:sp 0.8s linear infinite; min-width:16px; }
+@keyframes sp { to { transform:rotate(360deg); } }
+.vwrap { background:#000; border-radius:16px; overflow:hidden; aspect-ratio:9/16; position:relative; margin-bottom:16px; max-height:480px; }
+.vwrap video { width:100%; height:100%; object-fit:cover; }
+.sub { position:absolute; bottom:60px; left:0; right:0; text-align:center; padding:0 16px; pointer-events:none; }
+.subtxt { display:inline-block; background:rgba(0,0,0,0.75); color:#fff; font-size:16px; font-weight:700; padding:8px 16px; border-radius:8px; max-width:90%; line-height:1.4; }
+.sind { position:absolute; top:12px; left:12px; background:rgba(168,85,247,0.8); color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; }
+.snav { display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+.sbtn { flex:1; padding:10px; border-radius:10px; border:none; background:rgba(255,255,255,0.08); color:#e8e0ff; font-size:13px; font-weight:600; cursor:pointer; }
+.sbtn:disabled { opacity:0.3; cursor:not-allowed; }
+.scnt { font-size:13px; color:#6b7280; min-width:60px; text-align:center; }
+.scard { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; overflow:hidden; cursor:pointer; margin-bottom:10px; }
+.scard.act { border-color:#a855f7; }
+.scard video { width:100%; height:120px; object-fit:cover; display:block; }
+.scinfo { padding:10px 12px; }
+.sctitle { font-size:12px; font-weight:700; color:#a78bfa; margin-bottom:4px; }
+.sctext { font-size:12px; color:#9ca3af; line-height:1.4; }
+.cbox { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:14px; margin-bottom:12px; }
+.cbtitle { font-size:12px; color:#a78bfa; font-weight:700; margin-bottom:8px; }
+.cbtext { font-size:13px; color:#e8e0ff; line-height:1.6; }
+.htags { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.htag { background:rgba(124,58,237,0.2); border:1px solid rgba(124,58,237,0.4); color:#c4b5fd; font-size:12px; padding:3px 10px; border-radius:20px; }
+.cpbtn { background:rgba(168,85,247,0.2); border:1px solid rgba(168,85,247,0.4); color:#a78bfa; font-size:12px; padding:5px 14px; border-radius:8px; cursor:pointer; float:right; }
+.tabs { display:flex; gap:4px; margin-bottom:16px; }
+.tab { flex:1; padding:10px 8px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; border:none; background:rgba(255,255,255,0.07); color:#6b7280; border-bottom:2px solid transparent; }
+.tab.act { background:rgba(168,85,247,0.25); color:#e8e0ff; border-bottom-color:#a855f7; }
+.hookbox { background:rgba(251,146,60,0.1); border:1.5px solid rgba(251,146,60,0.3); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
+.hlbl { font-size:11px; color:#fb923c; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px; }
+.htxt { font-size:15px; color:#fed7aa; font-weight:600; }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="font-size:32px;margin-bottom:6px">🎬</div>
+  <h1>AI Video Generator</h1>
+  <p>Prompt → Stock video + subtitle + caption</p>
+</div>
+
+<div class="box">
+  <div class="fld">
+    <label>💡 Video g'oyasi</label>
+    <textarea id="vprompt" rows="3" placeholder="Masalan: EuropaGo — Yevropa uchun ish vizasi platformasi reklamasi. Vositachilarsiz."></textarea>
+  </div>
+  <div class="row">
+    <div class="fld">
+      <label>⏱ Davomiylik</label>
+      <select id="vdur">
+        <option>15 soniya</option>
+        <option selected>30 soniya</option>
+        <option>60 soniya</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>🎨 Uslub</label>
+      <select id="vstyle">
+        <option>Reklama</option>
+        <option>Ta'lim</option>
+        <option>Motivatsiya</option>
+        <option>Yangilik</option>
+        <option>Tadbir</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="err" id="verr"></div>
+  <button class="btn" id="vbtn" onclick="vgenerate()">🚀 Video Yaratish</button>
+
+  <div id="vprog" style="display:none">
+    <div class="pstep" id="vs1"><span id="vi1">🧠</span>&nbsp; AI skript yozilmoqda...</div>
+    <div class="pstep" id="vs2"><span id="vi2">🎥</span>&nbsp; Pexels'dan videolar qidirilmoqda...</div>
+    <div class="pstep" id="vs3"><span id="vi3">✂️</span>&nbsp; Kadrlar tayyorlanmoqda...</div>
+    <div class="pstep" id="vs4"><span id="vi4">✅</span>&nbsp; Video tayyor!</div>
+  </div>
+
+  <div id="vresult" style="display:none">
+    <div class="hookbox">
+      <div class="hlbl">⚡ Hook</div>
+      <div class="htxt" id="vhook"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab act" id="vtab1" onclick="vtab('preview')">🎬 Ko'rinish</button>
+      <button class="tab" id="vtab2" onclick="vtab('scenes')">📋 Kadrlar</button>
+      <button class="tab" id="vtab3" onclick="vtab('caption')">📲 Caption</button>
+    </div>
+
+    <div id="vtab-preview">
+      <div class="vwrap">
+        <video id="vmain" autoplay muted loop playsinline></video>
+        <div class="sub"><div class="subtxt" id="vsub"></div></div>
+        <div class="sind" id="vsind">Kadr 1</div>
+      </div>
+      <div class="snav">
+        <button class="sbtn" id="vprev" onclick="vprev()">◀ Oldingi</button>
+        <span class="scnt" id="vscnt">1 / 1</span>
+        <button class="sbtn" id="vnext" onclick="vnext()">Keyingi ▶</button>
+      </div>
+    </div>
+
+    <div id="vtab-scenes" style="display:none">
+      <div id="vslist"></div>
+    </div>
+
+    <div id="vtab-caption" style="display:none">
+      <div class="cbox">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="cbtitle">📝 Caption</div>
+          <button class="cpbtn" onclick="vcopy()">Nusxa</button>
+        </div>
+        <div class="cbtext" id="vcap"></div>
+        <div class="htags" id="vhtags"></div>
+      </div>
+      <div class="cbox">
+        <div class="cbtitle">🎵 Musiqa tavsiyasi</div>
+        <div class="cbtext" id="vmusic"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PX = 'Z1AFu1D7IghjyrzFSYXNhIk9Xu8lbQJybjSf4JDQkJQZIiPPBWuwC2RZ';
+var vscenes = [], vcur = 0;
+
+function vstep(n) {
+  for (var i = 1; i <= 4; i++) {
+    var el = document.getElementById('vs'+i);
+    var ic = document.getElementById('vi'+i);
+    if (i < n) { el.className='pstep done'; ic.textContent='✅'; }
+    else if (i === n) {
+      el.className='pstep act';
+      ic.innerHTML='<div class="spin"></div>';
+    } else { el.className='pstep'; }
+  }
+}
+
+function vshowerr(msg) {
+  var el = document.getElementById('verr');
+  el.textContent = msg; el.style.display='block';
+}
+
+async function vgenerate() {
+  var prompt = document.getElementById('vprompt').value.trim();
+  if (!prompt) { vshowerr("Iltimos, video g'oyasini kiriting."); return; }
+  document.getElementById('verr').style.display='none';
+  document.getElementById('vresult').style.display='none';
+  document.getElementById('vprog').style.display='block';
+  document.getElementById('vbtn').disabled=true;
+
+  try {
+    vstep(1);
+    var dur = document.getElementById('vdur').value;
+    var sty = document.getElementById('vstyle').value;
+    var cnt = dur==='15 soniya'?3:dur==='30 soniya'?5:8;
+
+    var res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        system:'Siz video skript yozuvchisisiz. FAQAT sof JSON qaytaring, markdown yoki izoh yo\'q.',
+        messages:[{role:'user',content:'Video uchun: "'+prompt+'". Uslub: '+sty+'. Kadrlar: '+cnt+'.\n\nJSON:\n{"hook":"birinchi 3 soniyada aytiluvchi jalb qiluvchi gap","scenes":[{"subtitle":"ekrandagi qisqa yozuv max 8 soz","voiceover":"ovoz ortidan gap","pexels_query":"english 2-3 word search term"}],"caption":"Instagram caption uzbek tilida emojili 150 belgi","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"music":"fon musiqasi tavsiyasi"}'}]
+      })
+    });
+    var d = await res.json();
+    var txt = d.content.map(function(i){return i.text||'';}).join('');
+    var script = JSON.parse(txt.replace(/```json|```/g,'').trim());
+
+    vstep(2);
+    var urls = [];
+    for (var s of script.scenes) {
+      var url = await vpexels(s.pexels_query);
+      urls.push(url);
+    }
+
+    vstep(3);
+    vscenes = script.scenes.map(function(s,i){ return Object.assign({},s,{videoUrl:urls[i]}); });
+    await new Promise(function(r){setTimeout(r,600);});
+
+    vstep(4);
+    await new Promise(function(r){setTimeout(r,400);});
+
+    document.getElementById('vhook').textContent = '"' + script.hook + '"';
+    document.getElementById('vcap').textContent = script.caption;
+    document.getElementById('vmusic').textContent = script.music;
+
+    var ht = document.getElementById('vhtags');
+    ht.innerHTML='';
+    (script.hashtags||[]).forEach(function(tag){
+      var sp=document.createElement('span');
+      sp.className='htag'; sp.textContent=tag; ht.appendChild(sp);
+    });
+
+    vbuildcards();
+    vcur=0; vshow(0);
+
+    document.getElementById('vprog').style.display='none';
+    document.getElementById('vresult').style.display='block';
+
+  } catch(e) {
+    vshowerr('Xatolik: '+e.message);
+    document.getElementById('vprog').style.display='none';
+  }
+  document.getElementById('vbtn').disabled=false;
+}
+
+async function vpexels(query) {
+  try {
+    var r = await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(query)+'&per_page=5&orientation=portrait',{headers:{Authorization:PX}});
+    var d = await r.json();
+    if (d.videos && d.videos.length>0) {
+      var v = d.videos[Math.floor(Math.random()*Math.min(3,d.videos.length))];
+      var f = v.video_files.find(function(f){return f.quality==='hd'||f.quality==='sd';})||v.video_files[0];
+      return f.link;
+    }
+  } catch(e){}
+  try {
+    var fbs = ['europe city','travel people','success business','work office','nature landscape'];
+    var fb = fbs[Math.floor(Math.random()*fbs.length)];
+    var r2 = await fetch('https://api.pexels.com/videos/search?query='+encodeURIComponent(fb)+'&per_page=3&orientation=portrait',{headers:{Authorization:PX}});
+    var d2 = await r2.json();
+    if (d2.videos && d2.videos.length>0) return d2.videos[0].video_files[0].link;
+  } catch(e){}
+  return null;
+}
+
+function vshow(i) {
+  if (!vscenes[i]) return;
+  vcur=i;
+  var s=vscenes[i];
+  var v=document.getElementById('vmain');
+  if (s.videoUrl) { v.src=s.videoUrl; v.play(); } else { v.src=''; }
+  document.getElementById('vsub').textContent=s.subtitle;
+  document.getElementById('vsind').textContent='Kadr '+(i+1);
+  document.getElementById('vscnt').textContent=(i+1)+' / '+vscenes.length;
+  document.getElementById('vprev').disabled=i===0;
+  document.getElementById('vnext').disabled=i===vscenes.length-1;
+  document.querySelectorAll('.scard').forEach(function(c,idx){
+    c.className='scard'+(idx===i?' act':'');
+  });
+}
+
+function vprev(){ if(vcur>0) vshow(vcur-1); }
+function vnext(){ if(vcur<vscenes.length-1) vshow(vcur+1); }
+
+function vbuildcards() {
+  var list=document.getElementById('vslist');
+  list.innerHTML='';
+  vscenes.forEach(function(s,i){
+    var c=document.createElement('div');
+    c.className='scard'+(i===0?' act':'');
+    c.onclick=function(){ vtab('preview'); vshow(i); };
+    c.innerHTML=(s.videoUrl?'<video src="'+s.videoUrl+'" muted playsinline preload="metadata" style="width:100%;height:120px;object-fit:cover;display:block"></video>':'<div style="width:100%;height:120px;background:#1a1a2e;display:flex;align-items:center;justify-content:center;color:#4b5563;font-size:12px">Video yo\'q</div>')+'<div class="scinfo"><div class="sctitle">Kadr '+(i+1)+' · '+s.pexels_query+'</div><div class="sctext">"'+s.subtitle+'"</div></div>';
+    list.appendChild(c);
+  });
+}
+
+function vtab(name) {
+  var names=['preview','scenes','caption'];
+  names.forEach(function(n,i){
+    document.getElementById('vtab'+(i+1)).className='tab'+(n===name?' act':'');
+    document.getElementById('vtab-'+n).style.display=n===name?'block':'none';
+  });
+}
+
+function vcopy() {
+  var txt=document.getElementById('vcap').textContent;
+  var tags=Array.from(document.querySelectorAll('.htag')).map(function(h){return h.textContent;}).join(' ');
+  navigator.clipboard.writeText(txt+'\n\n'+tags).catch(function(){});
+}
+</script>
+</body>
+</html>
